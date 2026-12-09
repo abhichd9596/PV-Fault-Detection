@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PV-Fault-Detection | Solar panel condition classification</title>
+<style>
+  :root { --bg:#fafaf7; --fg:#1d2330; --muted:#5b6475; --line:#e2e4ea; --card:#ffffff; --accent:#1f5fbf; --accent-soft:#e8f0fc; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#12151c; --fg:#e8eaf0; --muted:#9aa3b5; --line:#2a3040; --card:#1a1f2a; --accent:#6ea2f0; --accent-soft:#1c2740; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  .wrap { max-width: 960px; margin: 0 auto; padding: 0 20px; }
+  header { padding: 56px 0 32px; border-bottom: 1px solid var(--line); }
+  header .tag { color: var(--accent); font-weight: 600; font-size: 14px; letter-spacing: .04em; text-transform: uppercase; }
+  h1 { font-size: clamp(28px, 5vw, 44px); line-height: 1.15; margin: 8px 0 12px; }
+  header p { color: var(--muted); max-width: 680px; margin: 0 0 20px; }
+  .btns a { display:inline-block; margin: 0 8px 8px 0; padding: 9px 16px; border-radius: 8px; text-decoration:none; font-weight:600; font-size:15px; border:1px solid var(--line); color:var(--fg); background:var(--card); }
+  .btns a.primary { background: var(--accent); border-color: var(--accent); color:#fff; }
+  nav { position: sticky; top: 0; background: var(--bg); border-bottom: 1px solid var(--line); z-index: 5; }
+  nav .wrap { display:flex; gap: 18px; overflow-x:auto; padding-top: 10px; padding-bottom: 10px; }
+  nav a { color: var(--muted); text-decoration:none; font-size: 14px; white-space: nowrap; }
+  nav a:hover { color: var(--fg); }
+  section { padding: 40px 0; border-bottom: 1px solid var(--line); scroll-margin-top: 48px; }
+  h2 { font-size: 26px; margin: 0 0 14px; }
+  p { margin: 0 0 12px; }
+  .muted { color: var(--muted); }
+  .grid { display:grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
+  .card h3 { margin: 0 0 6px; font-size: 17px; }
+  .stat { font-size: 34px; font-weight: 700; color: var(--accent); line-height: 1.1; }
+  table { width:100%; border-collapse: collapse; background: var(--card); border:1px solid var(--line); border-radius: 12px; overflow:hidden; }
+  th, td { text-align:left; padding: 11px 14px; border-bottom: 1px solid var(--line); }
+  th { font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  tr:last-child td { border-bottom: none; }
+  tr.best td { background: var(--accent-soft); font-weight: 600; }
+  .bar { height: 8px; background: var(--line); border-radius: 4px; overflow:hidden; min-width: 90px; }
+  .bar span { display:block; height:100%; background: var(--accent); }
+  figure { margin: 0; }
+  figure img { width:100%; border-radius: 10px; border:1px solid var(--line); background:#fff; }
+  figcaption { font-size: 14px; color: var(--muted); margin-top: 6px; }
+  .frame { border:1px solid var(--line); border-radius: 12px; overflow:hidden; background: var(--card); }
+  .frame iframe { width:100%; height: 760px; border:0; display:block; }
+  .video { position:relative; padding-top:56.25%; border-radius:12px; overflow:hidden; border:1px solid var(--line); }
+  .video iframe { position:absolute; inset:0; width:100%; height:100%; border:0; }
+  ul { padding-left: 20px; margin: 0 0 12px; }
+  li { margin-bottom: 6px; }
+  footer { padding: 28px 0 48px; color: var(--muted); font-size: 14px; }
+  code { background: var(--accent-soft); padding: 1px 6px; border-radius: 5px; font-size: 14px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <div class="tag">CS566 Introduction to Computer Vision &middot; UW&ndash;Madison</div>
+    <h1>PV-Fault-Detection</h1>
+    <p>Classifying the condition of solar panels from a single photo: clean, dusty, snow-covered, bird-drop, electrical damage or physical damage, so operators know whether a panel needs cleaning or a repair crew.</p>
+    <div class="btns">
+      <a class="primary" href="#demo">Try the demo</a>
+      <a href="https://github.com/abhichd9596/PV-Fault-Detection">GitHub repository</a>
+      <a href="#video">Project video</a>
+    </div>
+  </div>
+</header>
+
+<nav><div class="wrap">
+  <a href="#problem">Problem</a><a href="#approach">Approach</a><a href="#results">Results</a>
+  <a href="#demo">Live demo</a><a href="#video">Video</a><a href="#limits">Limitations</a><a href="#team">Team</a>
+</div></nav>
+
+<main class="wrap">
+
+<section id="problem">
+  <h2>The problem</h2>
+  <p>Dirt, snow and damage cut the output of solar panels, and inspecting large installations by hand is slow and expensive. The responses also differ: dust and snow only need cleaning, while electrical and physical damage can mean hot spots, permanent loss or fire risk.</p>
+  <p>We classify each panel image into six conditions. The key requirement is that a damaged panel is never reported as Clean.</p>
+</section>
+
+<section id="approach">
+  <h2>Approach</h2>
+  <div class="grid">
+    <div class="card"><h3>Data</h3><p class="muted">Kaggle PV Panel Defect Dataset. 1,574 images, of which 703 exact duplicates and 2 conflicting labels were removed, leaving 869 unique images. Stratified split: 607 train, 131 validation, 131 test.</p></div>
+    <div class="card"><h3>Models</h3><p class="muted">ResNet50 and EfficientNet-B0 (ImageNet pretrained, head-only training then full fine-tuning) and YOLO11s-cls (fully fine-tuned). An ensemble averages ResNet50 and EfficientNet-B0 probabilities.</p></div>
+    <div class="card"><h3>Training</h3><p class="muted">Class-weighted cross-entropy, augmentation on training data only, early stopping, and all tuning on the validation set so the test set stays untouched.</p></div>
+    <div class="card"><h3>Explainability</h3><p class="muted">Grad-CAM heat maps show where the network looks. They are coarse and qualitative, a sanity check rather than proof.</p></div>
+  </div>
+</section>
+
+<section id="results">
+  <h2>Results</h2>
+  <p class="muted">Held-out test set of 131 images. Always guessing the most common class would score about 21%.</p>
+  <table>
+    <tr><th>Model</th><th>Accuracy</th><th></th><th>Macro-F1</th></tr>
+    <tr><td>ResNet50</td><td>90.8%</td><td><div class="bar"><span style="width:90.8%"></span></div></td><td>0.905</td></tr>
+    <tr><td>EfficientNet-B0</td><td>89.3%</td><td><div class="bar"><span style="width:89.3%"></span></div></td><td>0.895</td></tr>
+    <tr><td>YOLO11s-cls</td><td>89.3%</td><td><div class="bar"><span style="width:89.3%"></span></div></td><td>0.894</td></tr>
+    <tr class="best"><td>Ensemble (ResNet50 + EfficientNet-B0)</td><td>91.6%</td><td><div class="bar"><span style="width:91.6%"></span></div></td><td>0.917</td></tr>
+  </table>
+  <p class="muted" style="margin-top:12px">With 131 test images, one image is about 0.76 points, so differences of 1&ndash;2 points are within noise and we do not claim a single winner. ResNet50, YOLO and the ensemble never labelled a damaged panel as Clean. The weakest class is Bird-drop, which is confused with Dusty and Electrical-damage.</p>
+
+  <div class="grid" style="margin-top:20px">
+    <figure><img src="resnet50_confusion.png" alt="ResNet50 confusion matrix"><figcaption>ResNet50 confusion matrix (test set)</figcaption></figure>
+    <figure><img src="efficientnet_b0_confusion.png" alt="EfficientNet-B0 confusion matrix"><figcaption>EfficientNet-B0 confusion matrix (test set)</figcaption></figure>
+  </div>
+  <div class="grid" style="margin-top:14px">
+    <figure><img src="resnet50_gradcam.png" alt="ResNet50 Grad-CAM examples"><figcaption>Grad-CAM, ResNet50: where the model looks for each class</figcaption></figure>
+    <figure><img src="efficientnet_b0_gradcam.png" alt="EfficientNet-B0 Grad-CAM examples"><figcaption>Grad-CAM, EfficientNet-B0</figcaption></figure>
+  </div>
+</section>
+
+<section id="demo">
+  <h2>Live demo</h2>
+  <p>Upload one or many panel photos. Each image gets a predicted condition, a confidence score, a suggested action and a flag when the model is unsure. Results can be downloaded as a CSV.</p>
+  <div class="frame">
+    <!-- Replace the src below with your Hugging Face Space direct URL, e.g. https://YOUR-NAME-pv-panel-classifier.hf.space -->
+    <iframe src="https://abhich97-pv-fault-check.hf.space" title="PV panel classifier demo" loading="lazy"></iframe>
+  </div>
+  <p class="muted" style="margin-top:10px">If the demo does not load, <a href="https://huggingface.co/spaces/abhich97/PV-Fault_Check">open it in a new tab</a>. The demo runs entirely in your browser, so photos are not uploaded anywhere; the 16 MB model downloads on first load, which can take a few seconds. It uses EfficientNet-B0 (89.3% on our test set) for fast in-browser inference; the ResNet50 + EfficientNet ensemble (91.6%) is in the notebook. The model only knows these six classes, so photos of other things will still get a label; low-confidence results are flagged for a manual check.</p>
+</section>
+
+<section id="video">
+  <h2>Project video</h2>
+  <div class="video">
+    <!-- Replace VIDEO_ID with your YouTube video id (unlisted is fine) -->
+    <iframe src="https://www.youtube.com/embed/VIDEO_ID" title="Project video" allowfullscreen loading="lazy"></iframe>
+  </div>
+</section>
+
+<section id="limits">
+  <h2>Limitations and next steps</h2>
+  <ul>
+    <li>Small test set (131 images): repeating YOLO training moved its score from 83% to 89%, so small differences are noise.</li>
+    <li>Only exact duplicates were removed. Near-duplicate photos could leak between splits and inflate scores.</li>
+    <li>Grad-CAM is coarse (about 7&times;7) and does not localise defects precisely.</li>
+    <li>Next: more Electrical and Physical damage images, a near-duplicate check, several training seeds, and bounding-box labels so defects can be located, not only classified.</li>
+  </ul>
+</section>
+
+<section id="team" style="border-bottom:none">
+  <h2>Team</h2>
+  <p>Abhishek (Abhi) and <!-- partner name -->TEAMMATE NAME. CS566, UW&ndash;Madison.</p>
+  <p class="muted">Code, split file and figures: <a href="https://github.com/abhichd9596/PV-Fault-Detection">github.com/abhichd9596/PV-Fault-Detection</a>. Dataset: <a href="https://www.kaggle.com/datasets/alicjalena/pv-panel-defect-dataset">Kaggle PV Panel Defect Dataset</a>.</p>
+</section>
+
+</main>
+
+<footer><div class="wrap">PV-Fault-Detection &middot; CS566 course project &middot; 2026</div></footer>
+</body>
+</html>

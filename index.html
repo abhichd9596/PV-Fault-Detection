@@ -114,8 +114,8 @@
   <h2>Live demo</h2>
   <p>Upload one or many panel photos. Each image gets a predicted condition, a confidence score, a suggested action and a flag when the model is unsure. Results can be downloaded as a CSV.</p>
   <div class="frame">
-    <!-- Replace the src below with your Hugging Face Space direct URL, e.g. https://YOUR-NAME-pv-panel-classifier.hf.space -->
-    <iframe src="https://abhich97-pv-fault-check.hf.space" title="PV panel classifier demo" loading="lazy"></iframe>
+    <!-- Replace the src below with your Hugging Face Space direct URL, e.g. https://YOUR-NAME-pv-panel-classifier.static.static.hf.space -->
+    <iframe src="https://abhich97-pv-fault-check.static.hf.space" title="PV panel classifier demo" loading="lazy"></iframe>
   </div>
   <p class="muted" style="margin-top:10px">If the demo does not load, <a href="https://huggingface.co/spaces/abhich97/PV-Fault_Check">open it in a new tab</a>. The demo runs entirely in your browser, so photos are not uploaded anywhere; the 16 MB model downloads on first load, which can take a few seconds. It uses EfficientNet-B0 (89.3% on our test set) for fast in-browser inference; the ResNet50 + EfficientNet ensemble (91.6%) is in the notebook. The model only knows these six classes, so photos of other things will still get a label; low-confidence results are flagged for a manual check.</p>
 </section>
